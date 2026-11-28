@@ -1,0 +1,3 @@
+.vscode/
+*.log
+sql_learn_conn.session.sql
