@@ -136,3 +136,57 @@ SELECT *
 FROM employees AS e
 LEFT JOIN employees AS m ON e.manager_id = m.employee_id
 WHERE e.manager_id IS NOT NULL;
+
+-- Aggregation in SQL
+
+SELECT COUNT(*) FROM customers;
+
+SELECT COUNT(*) AS customer,
+    COUNT(phone) AS customer_phone_no
+FROM customers;
+
+SELECT DISTINCT country FROM customers;
+SELECT COUNT(DISTINCT country) FROM customers;
+
+SELECT 
+    order_item_id,
+    product_id,
+    unit_price,
+    quantity * unit_price AS total_sales
+FROM order_items;
+
+SELECT SUM(quantity * unit_price) AS total_sales
+FROM order_items;
+
+SELECT ROUND(AVG(price), 2) AS average_price
+FROM products;
+
+SELECT MIN(price) AS minimum_price, MAX(price) AS maximum_price
+FROM products;
+
+SELECT COUNT(*) AS total_products,
+    ROUND(AVG(price), 2) AS average_price,
+    MIN(price) AS minimum_price,
+    MAX(price) AS maximum_price 
+FROM products;
+
+-- CLOUSE in SQL
+
+SELECT category_id , COUNT(*) 
+FROM products
+GROUP BY category_id;
+
+SELECT DISTINCT country , COUNT(country) 
+FROM customers
+GROUP BY country;
+
+SELECT category_id, is_active, COUNT(*)
+FROM products
+GROUP BY category_id, is_active;
+
+SELECT p.category_id,
+    c.category_name,
+    COUNT(*) AS total_products
+FROM products AS p
+LEFT JOIN categories AS c ON p.category_id = c.category_id
+GROUP BY p.category_id, c.category_name;
