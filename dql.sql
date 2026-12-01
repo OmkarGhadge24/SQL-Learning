@@ -170,7 +170,7 @@ SELECT COUNT(*) AS total_products,
     MAX(price) AS maximum_price 
 FROM products;
 
--- CLOUSE in SQL
+-- GROUP BY in SQL
 
 SELECT category_id , COUNT(*) 
 FROM products
@@ -190,3 +190,157 @@ SELECT p.category_id,
 FROM products AS p
 LEFT JOIN categories AS c ON p.category_id = c.category_id
 GROUP BY p.category_id, c.category_name;
+
+SELECT e.department_id,
+    SUM(e.salary) AS total_dept_salary,
+    d.department_name
+FROM employees AS e
+LEFT JOIN departments AS d ON e.department_id = d.department_id
+GROUP BY e.department_id, d.department_name;
+
+SELECT COUNT(*) AS total_orders,
+    SUM(oi.quantity * oi.unit_price) AS total_sales,
+    o.status
+FROM orders AS o
+LEFT JOIN order_items AS oi ON o.order_id = oi.order_id
+GROUP BY o.status;
+
+SELECT department_id,
+    COUNT(*),
+    SUM(salary) AS total_dept_salary
+FROM employees
+GROUP BY department_id
+HAVING COUNT(*) > 2;
+
+-- SUBQUERY in SQL
+
+-- 1st way
+SELECT c.customer_id,
+    o.status
+FROM customers AS c
+LEFT JOIN orders AS o ON c.customer_id = o.customer_id
+WHERE o.status = 'cancelled';
+
+-- 2nd Way
+SELECT * FROM customers
+WHERE customer_id IN (
+    SELECT customer_id FROM orders WHERE status = 'cancelled'
+);
+
+SELECT * FROM products
+WHERE price > (
+    SELECT ROUND(AVG(price), 2) FROM products
+);
+
+-- 1st way
+SELECT
+    p.category_id,
+    SUM(oi.quantity * oi.unit_price) AS total_sales
+FROM order_items as oi
+LEFT JOIN products as p ON p.product_id = oi.product_id
+GROUP BY p.category_id
+HAVING SUM(oi.quantity * oi.unit_price) > 500;
+
+-- 2nd way
+SELECT * FROM (
+    SELECT
+    p.category_id,
+    SUM(oi.quantity * oi.unit_price) AS total_sales
+FROM order_items as oi
+LEFT JOIN products as p ON p.product_id = oi.product_id
+GROUP BY p.category_id
+) WHERE total_sales > 500;
+
+SELECT 
+    c.category_name,
+    stats_table.total_sales
+FROM (
+    SELECT
+    p.category_id,
+    SUM(oi.quantity * oi.unit_price) AS total_sales
+        FROM order_items as oi
+        LEFT JOIN products as p ON p.product_id = oi.product_id
+        GROUP BY p.category_id
+) AS stats_table
+LEFT JOIN categories AS c ON c.category_id = stats_table.category_id;
+
+-- CTE in SQL
+
+WITH category_stats AS (
+    SELECT
+    p.category_id,
+    SUM(oi.quantity * oi.unit_price) AS total_sales
+        FROM order_items as oi
+        LEFT JOIN products as p ON p.product_id = oi.product_id
+        GROUP BY p.category_id
+) SELECT 
+        c.category_name, 
+        category_stats.total_sales
+FROM category_stats
+LEFT JOIN categories AS c ON c.category_id = category_stats.category_id;
+
+WITH category_stats AS (
+    SELECT
+    p.category_id,
+    SUM(oi.quantity * oi.unit_price) AS total_sales
+        FROM order_items as oi
+        LEFT JOIN products as p ON p.product_id = oi.product_id
+        GROUP BY p.category_id
+),
+high_sale_category AS (
+    SELECT * FROM category_stats
+    ORDER BY total_sales DESC
+    LIMIT 1
+)
+SELECT c.category_name,
+    high_sale_category.total_sales
+FROM high_sale_category
+LEFT JOIN categories AS c ON c.category_id = high_sale_category.category_id;
+
+WITH customer_total_spend AS (
+    SELECT o.customer_id,
+    SUM(oi.quantity * oi.unit_price) AS customer_spend
+        FROM orders AS o
+        LEFT JOIN order_items AS oi ON oi.order_id = o.order_id
+        WHERE o.status = 'completed'
+        GROUP BY o.customer_id
+)
+SELECT cts.customer_id,
+    cts.customer_spend,
+    ROUND((SELECT AVG(customer_spend) FROM customer_total_spend), 2) AS avg_spend,
+    cts.customer_spend > (SELECT AVG(customer_spend) FROM customer_total_spend)
+FROM customer_total_spend AS cts;
+
+-- Window Func in SQL
+
+SELECT 
+    category_id,
+    SUM(price) as product_sum
+FROM products
+GROUP BY category_id;
+
+SELECT
+    *,
+    SUM(price) OVER (PARTITION BY category_id) as category_total_price
+FROM products;
+
+SELECT 
+    *,
+    AVG(price) OVER () as avg_price
+FROM products;
+
+SELECT 
+    product_name,
+    price,
+    ROW_NUMBER() OVER (ORDER BY price DESC) as prod_row_num,
+    RANK() OVER (ORDER BY price DESC) as prod_rank,
+    DENSE_RANK() OVER (ORDER BY price DESC) as prod_dense_rank
+FROM products;
+
+-- UNION in SQL 
+
+SELECT first_name,last_name,  'employee' as role FROM employees
+UNION
+SELECT first_name, last_name, 'customer' as role FROM customers;
+
+CREATE INDEX idx_customer_email ON customers(email);
